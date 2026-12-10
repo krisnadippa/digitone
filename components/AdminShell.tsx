@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   IconAlert,
+  IconArrowUpRight,
   IconBed,
   IconBell,
   IconBuilding,
@@ -10,6 +11,7 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconHome,
+  IconLogOut,
   IconMenu,
   IconSearch,
   IconSettings,
@@ -19,6 +21,7 @@ import {
 } from "./Icons";
 import { useStore } from "@/lib/store";
 import { getDaysUntil } from "@/lib/types";
+import { ADMIN_TOUR_STORAGE_KEY, AdminTour } from "./AdminTour";
 
 export type NavTab =
   | "dashboard"
@@ -61,7 +64,38 @@ export function AdminShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const { tenants, reports } = useStore();
+  const onSelectTabRef = useRef(onSelectTab);
+  onSelectTabRef.current = onSelectTab;
+
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem(ADMIN_TOUR_STORAGE_KEY)) {
+        setTourOpen(true);
+      }
+    } catch {
+      // Abaikan jika localStorage tidak tersedia
+    }
+
+    const handleStartTour = () => {
+      onSelectTabRef.current("dashboard");
+      setTourOpen(true);
+    };
+    window.addEventListener("kostdigital:start-tour", handleStartTour);
+    return () => {
+      window.removeEventListener("kostdigital:start-tour", handleStartTour);
+    };
+  }, []);
+
+  const handleCloseTour = () => {
+    setTourOpen(false);
+    try {
+      localStorage.setItem(ADMIN_TOUR_STORAGE_KEY, "1");
+    } catch {
+      // Abaikan
+    }
+  };
 
   const dueSoonCount = tenants.filter(
     (t) => t.tipeSewa === "bulanan" && getDaysUntil(t.jatuhTempoBerikutnya) <= 7
@@ -101,7 +135,7 @@ export function AdminShell({
               </div>
               {!collapsed && (
                 <span className="font-black tracking-tight text-lg whitespace-nowrap">
-                  KOSTMEDAN
+                  KOST DIGITAL
                 </span>
               )}
             </div>
@@ -126,6 +160,7 @@ export function AdminShell({
                 <button
                   key={item.id}
                   type="button"
+                  data-tour={`nav-${item.id}`}
                   title={collapsed ? item.label : undefined}
                   onClick={() => handleNavClick(item.id)}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-bold rounded-xl transition-colors border-2 ${
@@ -148,28 +183,60 @@ export function AdminShell({
           </nav>
         </div>
 
-        {/* Bottom Collapse Toggle (Desktop) */}
-        <div className="p-3 border-t-2 border-[#111111] hidden lg:flex items-center justify-between">
-          {!collapsed && (
-            <span className="text-xs font-mono font-bold uppercase tracking-wider">
-              Admin v1.0
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => setCollapsed((prev) => !prev)}
-            className={`p-2 bg-[#FFFFFF] border-2 border-[#111111] shadow-[2px_2px_0px_#111111] hover:bg-[#F4C430] transition-colors ${
-              collapsed ? "mx-auto" : ""
-            }`}
-            title={collapsed ? "Buka Sidebar" : "Tutup Sidebar"}
-            aria-label={collapsed ? "Buka Sidebar" : "Tutup Sidebar"}
-          >
-            {collapsed ? (
-              <IconChevronRight size={16} />
-            ) : (
-              <IconChevronLeft size={16} />
+        {/* Bottom Sidebar Actions & Collapse Toggle */}
+        <div className="border-t-2 border-[#18191F] bg-[#FFFDF7]">
+          <div className="p-3 space-y-2">
+            <a
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              title="Lihat Web"
+              className={`w-full flex items-center gap-3 px-3 py-2 bg-[#FFF4CC] border-2 border-[#18191F] rounded-xl text-xs font-black shadow-[0px_2px_0px_#18191F] hover:bg-[#FFBD12] transition-colors ${
+                collapsed ? "lg:justify-center lg:px-0" : ""
+              }`}
+            >
+              <IconArrowUpRight size={17} className="shrink-0" />
+              <span className={collapsed ? "lg:hidden" : ""}>Lihat Web</span>
+            </a>
+
+            <button
+              type="button"
+              title="Keluar"
+              onClick={async () => {
+                await fetch("/api/auth/logout", { method: "POST" });
+                window.location.href = "/login";
+              }}
+              className={`w-full flex items-center gap-3 px-3 py-2 bg-[#FFFFFF] border-2 border-[#18191F] rounded-xl text-xs font-black shadow-[0px_2px_0px_#18191F] hover:bg-[#F95A2C] hover:text-[#FFFFFF] transition-colors ${
+                collapsed ? "lg:justify-center lg:px-0" : ""
+              }`}
+            >
+              <IconLogOut size={17} className="shrink-0" />
+              <span className={collapsed ? "lg:hidden" : ""}>Keluar</span>
+            </button>
+          </div>
+
+          <div className="px-3 py-2.5 border-t-2 border-[#111111] hidden lg:flex items-center justify-between">
+            {!collapsed && (
+              <span className="text-xs font-mono font-bold uppercase tracking-wider">
+                Admin v1.0
+              </span>
             )}
-          </button>
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              className={`p-2 bg-[#FFFFFF] border-2 border-[#111111] shadow-[2px_2px_0px_#111111] hover:bg-[#F4C430] transition-colors ${
+                collapsed ? "mx-auto" : ""
+              }`}
+              title={collapsed ? "Buka Sidebar" : "Tutup Sidebar"}
+              aria-label={collapsed ? "Buka Sidebar" : "Tutup Sidebar"}
+            >
+              {collapsed ? (
+                <IconChevronRight size={16} />
+              ) : (
+                <IconChevronLeft size={16} />
+              )}
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -197,7 +264,7 @@ export function AdminShell({
           </div>
 
           <div className="flex items-center gap-3 flex-1 max-w-md justify-end">
-            <div className="relative flex-1 max-w-xs">
+            <div className="relative flex-1 max-w-xs" data-tour="topbar-search">
               <IconSearch
                 size={16}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-[#111111]"
@@ -211,7 +278,7 @@ export function AdminShell({
               />
             </div>
 
-            <div className="relative">
+            <div className="relative" data-tour="topbar-notif">
               <button
                 type="button"
                 onClick={() => setNotifOpen((o) => !o)}
@@ -286,25 +353,6 @@ export function AdminShell({
               )}
             </div>
 
-            <a
-              href="/"
-              target="_blank"
-              rel="noreferrer"
-              className="hidden sm:inline-flex px-3 py-1.5 bg-[#FFF4CC] border-2 border-[#18191F] rounded-xl text-xs font-black shadow-[0px_2px_0px_#18191F] hover:bg-[#FFBD12] transition-colors"
-            >
-              Lihat Web
-            </a>
-
-            <button
-              type="button"
-              onClick={async () => {
-                await fetch("/api/auth/logout", { method: "POST" });
-                window.location.href = "/login";
-              }}
-              className="px-3 py-1.5 bg-[#FFFFFF] border-2 border-[#18191F] rounded-xl text-xs font-black shadow-[0px_2px_0px_#18191F] hover:bg-[#F95A2C] hover:text-[#FFFFFF] transition-colors"
-            >
-              Keluar
-            </button>
           </div>
         </header>
 
@@ -330,6 +378,7 @@ export function AdminShell({
               <button
                 key={item.id}
                 type="button"
+                data-tour-mobile={`nav-${item.id}`}
                 onClick={() => handleNavClick(item.id)}
                 className={`flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-black transition-colors ${
                   isActive
@@ -344,6 +393,14 @@ export function AdminShell({
           })}
         </nav>
       </div>
+
+      <AdminTour
+        open={tourOpen}
+        onClose={handleCloseTour}
+        activeTab={activeTab}
+        onSelectTab={onSelectTab}
+        onSetMobileOpen={setMobileOpen}
+      />
     </div>
   );
 }

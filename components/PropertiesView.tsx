@@ -140,7 +140,7 @@ export function PropertiesView({
               type="text"
               value={propNama}
               onChange={(e) => setPropNama(e.target.value)}
-              placeholder="Contoh: Kost Medan Iskandar Muda"
+              placeholder="Contoh: Kost Digital Melati"
               className="w-full px-4 py-2.5 text-sm brutal-input"
             />
           </div>
@@ -154,7 +154,7 @@ export function PropertiesView({
               rows={3}
               value={propAlamat}
               onChange={(e) => setPropAlamat(e.target.value)}
-              placeholder="Jl. Iskandar Muda No. 10, Medan"
+              placeholder="Jl. Merdeka No. 10"
               className="w-full px-4 py-2.5 text-sm brutal-input"
             />
           </div>

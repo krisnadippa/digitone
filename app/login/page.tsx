@@ -57,7 +57,7 @@ export default function LoginPage() {
             <span className="text-[11px] font-mono font-bold uppercase tracking-wider">
               Panel Admin
             </span>
-            <h1 className="text-2xl font-black tracking-tight">KOSTMEDAN</h1>
+            <h1 className="text-2xl font-black tracking-tight">KOST DIGITAL</h1>
           </div>
         </div>
 

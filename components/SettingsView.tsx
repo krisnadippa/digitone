@@ -2,9 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
-import { IconCheck } from "./Icons";
+import { IconArrowRight, IconCheck } from "./Icons";
 
-export function SettingsView() {
+interface SettingsViewProps {
+  onStartTour?: () => void;
+}
+
+export function SettingsView({ onStartTour }: SettingsViewProps) {
   const { billingSettings, updateBillingSettings } = useStore();
 
   const [dueDay, setDueDay] = useState<number>(billingSettings?.dueDay ?? 1);
@@ -144,6 +148,36 @@ export function SettingsView() {
           )}
         </div>
       </form>
+
+      {/* Panduan & Tour Fitur Admin */}
+      <div className="brutal-card p-6 sm:p-8 max-w-2xl bg-[#FFF4CC] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <span className="inline-block text-[10px] font-mono font-black uppercase px-2.5 py-0.5 bg-[#FFFFFF] border border-[#18191F] rounded-full">
+            Panduan Pengguna
+          </span>
+          <h2 className="text-lg font-black tracking-tight">
+            Tour Fitur Panel Admin
+          </h2>
+          <p className="text-xs sm:text-sm text-[#333333] leading-relaxed">
+            Ingin melihat kembali fungsi setiap menu di sidebar dan cara kerja
+            sistem? Putar ulang panduan interaktif kapan saja.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (onStartTour) {
+              onStartTour();
+            } else {
+              window.dispatchEvent(new CustomEvent("kostdigital:start-tour"));
+            }
+          }}
+          className="px-5 py-2.5 bg-[#00C6AE] text-[#18191F] text-xs font-black brutal-btn inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center"
+        >
+          Pelajari Kembali <IconArrowRight size={15} />
+        </button>
+      </div>
     </div>
   );
 }
