@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import type { NavTab } from "./AdminShell";
 import {
   IconAlert,
@@ -251,28 +251,29 @@ export function AdminTour({
   );
 
   const measureTarget = useCallback(() => {
-    if (!open) return;
+    if (!open || typeof window === "undefined") return;
     const mobile = window.innerWidth < 1024;
     setIsMobile(mobile);
 
     const selector =
       mobile && step.mobileTarget ? step.mobileTarget : step.target;
-    const el = document.querySelector(selector);
-    if (!el) {
-      setTargetRect(null);
-      return;
+    const candidates = Array.from(document.querySelectorAll(selector));
+    let foundRect: TargetRect | null = null;
+
+    for (const el of candidates) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        foundRect = {
+          top: r.top,
+          left: r.left,
+          width: r.width,
+          height: r.height,
+        };
+        break;
+      }
     }
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) {
-      setTargetRect(null);
-      return;
-    }
-    setTargetRect({
-      top: r.top,
-      left: r.left,
-      width: r.width,
-      height: r.height,
-    });
+
+    setTargetRect(foundRect);
   }, [open, step.mobileTarget, step.target]);
 
   const handleClose = useCallback(() => {
@@ -301,7 +302,7 @@ export function AdminTour({
   }, [open]);
 
   // Koordinasikan mobile drawer & ukur posisi elemen target
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     const mobile = window.innerWidth < 1024;
     setIsMobile(mobile);
@@ -310,10 +311,10 @@ export function AdminTour({
       onSetMobileOpen(Boolean(step.needsMobileDrawer));
     }
 
-    // Ukur posisi elemen target segera setelah render & setelah transisi drawer
+    measureTarget();
     const raf = window.requestAnimationFrame(measureTarget);
     const t1 = window.setTimeout(measureTarget, 80);
-    const t2 = window.setTimeout(measureTarget, 300);
+    const t2 = window.setTimeout(measureTarget, 280);
 
     window.addEventListener("resize", measureTarget);
     window.addEventListener("scroll", measureTarget, true);
@@ -432,30 +433,55 @@ export function AdminTour({
       aria-modal="true"
       aria-label="Panduan Fitur Panel Admin"
     >
-      {/* Backdrop + Spotlight Cutout */}
+      {/* Backdrop + Spotlight Cutout (4-panel overlay agar 100% jelas di semua browser) */}
       {targetRect ? (
         <>
-          {/* Click-blocker backdrop transparan untuk area luar */}
+          {/* Top overlay */}
           <div
-            className="fixed inset-0 pointer-events-auto"
+            className="fixed left-0 right-0 top-0 bg-[#18191F]/65 pointer-events-auto transition-all duration-200"
+            style={{ height: Math.max(0, targetRect.top - pad) }}
             onClick={handleClose}
           />
-          {/* Spotlight Cutout & Ring */}
+          {/* Bottom overlay */}
           <div
-            className="fixed rounded-xl border-[3px] border-[#FFBD12] pointer-events-none transition-all duration-300"
+            className="fixed left-0 right-0 bottom-0 bg-[#18191F]/65 pointer-events-auto transition-all duration-200"
+            style={{ top: Math.max(0, targetRect.top + targetRect.height + pad) }}
+            onClick={handleClose}
+          />
+          {/* Left overlay */}
+          <div
+            className="fixed left-0 bg-[#18191F]/65 pointer-events-auto transition-all duration-200"
+            style={{
+              top: Math.max(0, targetRect.top - pad),
+              height: targetRect.height + pad * 2,
+              width: Math.max(0, targetRect.left - pad),
+            }}
+            onClick={handleClose}
+          />
+          {/* Right overlay */}
+          <div
+            className="fixed right-0 bg-[#18191F]/65 pointer-events-auto transition-all duration-200"
+            style={{
+              top: Math.max(0, targetRect.top - pad),
+              height: targetRect.height + pad * 2,
+              left: Math.max(0, targetRect.left + targetRect.width + pad),
+            }}
+            onClick={handleClose}
+          />
+          {/* Spotlight Ring */}
+          <div
+            className="fixed rounded-xl border-[3px] border-[#FFBD12] ring-4 ring-[#00C6AE]/50 pointer-events-none transition-all duration-200"
             style={{
               top: targetRect.top - pad,
               left: targetRect.left - pad,
               width: targetRect.width + pad * 2,
               height: targetRect.height + pad * 2,
-              boxShadow:
-                "0 0 0 9999px rgba(24, 25, 31, 0.62), 0 0 0 4px rgba(0, 198, 174, 0.45)",
             }}
           />
         </>
       ) : (
         <div
-          className="fixed inset-0 bg-[#18191F]/60 pointer-events-auto"
+          className="fixed inset-0 bg-[#18191F]/65 pointer-events-auto"
           onClick={handleClose}
         />
       )}
