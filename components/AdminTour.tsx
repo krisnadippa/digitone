@@ -310,13 +310,15 @@ export function AdminTour({
       onSetMobileOpen(Boolean(step.needsMobileDrawer));
     }
 
-    // Tunggu transisi drawer/render selesai lalu ukur posisi elemen
-    const t1 = window.setTimeout(measureTarget, 60);
-    const t2 = window.setTimeout(measureTarget, 260);
+    // Ukur posisi elemen target segera setelah render & setelah transisi drawer
+    const raf = window.requestAnimationFrame(measureTarget);
+    const t1 = window.setTimeout(measureTarget, 80);
+    const t2 = window.setTimeout(measureTarget, 300);
 
     window.addEventListener("resize", measureTarget);
     window.addEventListener("scroll", measureTarget, true);
     return () => {
+      window.cancelAnimationFrame(raf);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       window.removeEventListener("resize", measureTarget);
@@ -462,7 +464,9 @@ export function AdminTour({
       <div
         style={cardStyle}
         className={`z-10 bg-[#FFFFFF] border-2 border-[#18191F] rounded-2xl shadow-[0px_8px_0px_#18191F] pointer-events-auto overflow-hidden flex flex-col max-h-[calc(100vh-32px)] transition-all duration-300 ${
-          !targetRect ? "fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-[440px]" : ""
+          !targetRect
+            ? "fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-24px)] max-w-[440px]"
+            : ""
         }`}
       >
         {/* Top Progress Bar */}
